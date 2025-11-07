@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>A Sobrevivente da Hiperinflação</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #111827;
+      color: #e5e7eb;
+    }
+    #story-text {
+      white-space: pre-wrap;
+      border-right: 2px solid transparent;
+      animation: typing 2s steps(40, end), blink-caret .75s step-end infinite;
+    }
+    .choice-button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      border-radius: 0.5rem;
+      border: 2px solid #374151;
+      background-color: #1f2937;
+      color: #d1d5db;
+      transition: all 0.2s ease;
+      font-weight: 600;
+    }
+    .choice-button:hover {
+      border-color: #3b82f6;
+      background-color: #374151;
+      cursor: pointer;
+    }
+    .choice-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    #status-panel {
+      background-color: #1f2937;
+      border-bottom: 4px solid #3b82f6;
+    }
+    #status-panel.collor {
+      border-bottom-color: #f59e0b;
+    }
+    .scene {
+      animation: fadeIn 0.5s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Capa do Jogo */
+    #game-cover {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 50;
+      animation: fadeIn 1s ease-in-out;
+    }
+    #cover-title {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: #f9fafb;
+      margin-bottom: 1rem;
+    }
+    #cover-subtitle {
+      font-size: 1.125rem;
+      color: #9ca3af;
+      max-width: 400px;
+      margin-bottom: 2rem;
+    }
+    #start-button {
+      background-color: #3b82f6;
+      color: white;
+      font-weight: 700;
+      padding: 0.75rem 1.5rem;
+      border-radius: 9999px;
+      transition: background-color 0.2s ease;
+    }
+    #start-button:hover {
+      background-color: #2563eb;
+    }
+    #game-container {
+      display: none;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+  <!-- Capa do Jogo -->
+  <div id="game-cover">
+    <h1 id="cover-title">A Sobrevivente da Hiperinflação</h1>
+    <p id="cover-subtitle">
+      Viva na pele de uma brasileira comum entre 1985 e 1990 e tente sobreviver aos planos econômicos e à inflação.
+    </p>
+    <button id="start-button">Iniciar Jogo</button>
+  </div>
+
+  <!-- Container Principal do Jogo -->
+  <div id="game-container" class="w-full max-w-2xl bg-gray-900 rounded-xl shadow-2xl overflow-hidden">
+
+    <!-- Painel de Status -->
+    <div id="status-panel" class="p-4 rounded-t-xl grid grid-cols-3 gap-4 text-center">
+      <div>
+        <span class="text-xs font-semibold text-gray-400 uppercase">DATA</span>
+        <span id="date-display" class="block text-lg font-bold text-white">??/1985</span>
+      </div>
+      <div>
+        <span class="text-xs font-semibold text-gray-400 uppercase">DINHEIRO</span>
+        <span id="money-display" class="block text-lg font-bold text-white">Cr$ ???</span>
+        <span id="real-display" class="block text-xs text-gray-400">(Poder de compra: R$ ???)</span>
+      </div>
+      <div>
+        <span class="text-xs font-semibold text-gray-400 uppercase">ESTRESSE</span>
+        <span id="stress-display" class="block text-lg font-bold text-white">Calmo</span>
+      </div>
+    </div>
+
+    <!-- Conteúdo da História -->
+    <div id="story-container" class="p-6 md:p-8 min-h-[300px]">
+      <div id="scene-content" class="scene">
+        <p id="story-text" class="text-lg leading-relaxed mb-6"></p>
+        <div id="choices-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Estados e dados ---
+    let state = {
+      date: { month: 4, year: 1985 },
+      money: 1000000,
+      stress: 0,
+      baseSalary: 1000000,
+      realBase: 6150,
+      fiscaisSarney: false,
+      estoque: 0,
+      confiscado: 0
+    };
+
+    const stressLevels = ["Calmo", "Preocupado", "Estressado", "Em Pânico"];
+
+    // --- Cenas do jogo ---
+    const scenes = {
+      'inicio': {
+        text: `É abril de 1985. Você é chefe de família e seu salário é de Cr$ 1.000.000 (um milhão de Cruzeiros).
+
+Parece muito, mas a **inflação** (o aumento constante dos preços) está altíssima. No mês passado, foi de 15%. Isso significa que o seu dinheiro vale 15% menos do que no mês anterior. (Poder de compra hoje: ~R$ 6.150).
+
+Você acabou de receber. O que fazer primeiro?`,
+        choices: [
+          { text: "Correr para o supermercado e estocar comida.", nextScene: 'comprar_comida' },
+          { text: "Pagar as contas e guardar o que sobrar no banco.", nextScene: 'guardar_banco' }
+        ]
+      },
+      'comprar_comida': {
+        action: (s) => { 
+          s.money = Math.floor(s.money * 0.2);
+          s.stress += 1;
+          s.estoque = 1;
+        },
+        text: `Você corre para o mercado. As prateleiras já estão meio vazias. Você gasta quase tudo em comida não perecível. Seu saldo é quase zero, mas a despensa está cheia. Você se sente ansioso, mas seguro.`,
+        choices: [
+          { text: "Avançar para o mês seguinte...", nextScene: 'inflacao_alta' }
+        ]
+      },
+      'guardar_banco': {
+        action: (s) => { 
+          s.money = Math.floor(s.money * 0.5);
+          s.estoque = 0;
+        },
+        text: `Você paga as contas e deposita o que sobrou. Você se sente um pouco mais tranquilo com dinheiro no banco, mas os preços no mercado já subiram desde ontem...`,
+        choices: [
+          { text: "Avançar para o mês seguinte...", nextScene: 'inflacao_alta' }
+        ]
+      },
+      'inflacao_alta': {
+        action: (s) => {
+          s.date.month = 5;
+          s.money = Math.floor(s.money * 0.85);
+          s.money += s.baseSalary;
+          if (s.estoque === 0) s.stress += 1;
+        },
+        text: `Maio de 1985. A inflação do mês foi de 16%. O dinheiro que sobrou na sua conta perdeu valor. Se você não estocou comida, teve que pagar mais caro por tudo. Você recebe seu novo salário, já com algum reajuste, mas parece não ser suficiente. O estresse aumenta.`,
+        choices: [
+          { text: "Continuar sobrevivendo...", nextScene: 'cruzado_anuncio' }
+        ]
+      },
+      'cruzado_anuncio': {
+        action: (s) => {
+          s.date = { month: 2, year: 1986 };
+          s.money = s.money / 1000;
+          s.baseSalary = s.baseSalary / 1000;
+        },
+        text: `Fevereiro de 1986. O presidente Sarney anuncia o **Plano Cruzado**! A TV explica: 'O Brasil sofre de **inflação inercial**. Os preços não sobem porque faltam produtos, mas por 'memória': o lojista sobe o preço hoje porque o fornecedor subiu ontem. Para quebrar esse ciclo, vamos **congelar todos os preços e salários** e mudar a moeda: 1 Cruzado (Cz$) = 1.000 Cruzeiros.' Seu dinheiro foi convertido.`,
+        choices: [
+          { text: "Ver meu novo saldo...", nextScene: 'cruzado_saldo' }
+        ]
+      },
+      'cruzado_saldo': {
+        action: (s) => { s.stress = 0; },
+        text: (s) => `Seu saldo agora é de Cz$ ${s.money.toFixed(0)}. Parece pouco, mas os preços também caíram. O povo está eufórico! O presidente Sarney pediu que todos fossem **'Fiscais do Sarney'**: cidadãos comuns encarregados de vigiar e denunciar comerciantes que tentassem descumprir o congelamento de preços, evitando aumentos ilegais. Essa mobilização popular virou uma espécie de vigilância coletiva contra abusos, criando um clima tenso e uma verdadeira caça aos 'gatunos' — aqueles que se aproveitavam da situação para lucrar desonestamente.
+
+Você se sente aliviado pela primeira vez em anos Não deixe que os comerciantes aumentem os preços. Denuncie!'. Virou uma caça aos 'gatunos'...`,
+        choices: [
+          { text: "Aproveitar os preços baixos e ir às compras.", nextScene: 'cruzado_agio' }
+        ]
+      },
+      'cruzado_agio': {
+        action: (s) => { s.date.month = 7; },
+        text: `Julho de 1986. Você vai ao açougue. A carne sumiu! O açougueiro diz no seu ouvido: 'O preço congelado é Cz$ 20. Mas eu tenho uma carne 'de primeira' por Cz$ 35...'.
+
+Isso é o **ÁGIO**: a cobrança de um valor 'por fora', acima do preço tabelado. Como o congelamento era artificial, os produtos começaram a desaparecer (desabastecimento) e só eram vendidos no mercado paralelo com ágio.
+
+O que você faz?`,
+        choices: [
+          { text: "Pagar o ágio. Preciso alimentar minha família.", nextScene: 'pagar_agio' },
+          { text: "Bater o pé! 'Vou denunciá-lo como Fiscal do Sarney!'", nextScene: 'ser_fiscal' }
+        ]
+      },
+      'pagar_agio': {
+        action: (s) => { 
+          s.money -= 35;
+          s.stress += 1;
+        },
+        text: `Você paga o preço absurdo. Você se sente explorado, mas pelo menos leva a carne para casa. O Plano Cruzado parece não estar funcionando tão bem assim...`,
+        choices: [
+          { text: "Avançar no tempo...", nextScene: 'cruzado_fracasso' }
+        ]
+      },
+      'ser_fiscal': {
+        action: (s) => { 
+          s.stress += 1;
+          s.fiscaisSarney = true;
+        },
+        text: `Você briga com o açougueiro e sai da loja sem a carne mas com o 'dever cívico' cumprido. Você passa fome hoje, mas espera que sua denúncia ajude o país. O estresse da briga e da fome é grande.`,
+        choices: [
+          { text: "Avançar no tempo...", nextScene: 'cruzado_fracasso' }
+        ]
+      },
+      'cruzado_fracasso': {
+        action: (s) => {
+          s.date = { month: 12, year: 1986 };
+          s.stress += 1;
+        },
+        text: `Dezembro de 1986. As **eleições de 1986 (para governadores e Congresso)** passaram. O PMDB (partido do governo) venceu em quase todo o país, surfando na popularidade do plano.
+
+Imediatamente após a eleição, o governo 'libera' os preços. O Plano Cruzado fracassou. A inflação volta com força total, o 'gatilho salarial' dispara e os produtos somem de vez.`,
+        choices: [
+          { text: "De novo não...", nextScene: 'bresser' }
+        ]
+      },
+      'bresser': {
+        action: (s) => {
+          s.date = { month: 6, year: 1987 };
+          s.money = Math.floor(s.money * 0.7);
+          s.stress = 2;
+        },
+        text: `Junho de 1987. O Plano Cruzado falhou. Sarney troca o ministro. Vem o **Plano Bresser**.
+
+A TV informa: 'Vamos tentar um novo **congelamento de preços**, que é a fixação temporária de todos os valores por decreto, para parar a remarcação. Mas, desta vez, será mais curto (90 dias) e vamos acabar com o 'gatilho salarial' (reajuste automático)'.
+
+A inflação já destruiu o valor do seu Cruzado. Você está estressado.`,
+        choices: [
+          { text: "Avançar para o próximo desastre...", nextScene: 'verao' }
+        ]
+      },
+      'verao': {
+        action: (s) => {
+          s.date = { month: 1, year: 1989 };
+          s.money = Math.floor(s.money * 0.3);
+          s.money = s.money / 1000;
+          s.baseSalary = s.baseSalary / 1000;
+        },
+        text: `Janeiro de 1989. O Bresser também falhou. Vem o **Plano Verão**. A inflação anual passou de 1.000%!
+
+Novo corte de zeros: 1 Cruzado Novo (NCz$) = 1.000 Cruzados. Seu dinheiro vira pó e é cortado de novo.`,
+        choices: [
+          { text: "Ver meu saldo ridículo...", nextScene: 'verao_fracasso' }
+        ]
+      },
+      'verao_fracasso': {
+        action: (s) => {
+          s.date = { month: 8, year: 1989 };
+          s.stress = 3;
+          s.money = 500;
+          s.baseSalary = 500;
+        },
+        text: (s) => `Agosto de 1989. O Plano Verão falha em semanas. A hiperinflação explode. A inflação diária chega a **2% ao dia**.
+
+O que isso significa? Que um produto de NCz$ 100 hoje, custará NCz$ 102 amanhã. E depois NCz$ 104,04... Ao fim de 30 dias, esse produto custará NCz$ 181! Seu dinheiro derrete em horas.
+
+Você recebe seu salário (NCz$ 500) e tem que gastar IMEDIATAMENTE.`,
+        choices: [
+          { text: "Estocar comida antes que o preço suba de tarde.", nextScene: 'hiper_comida' },
+          { text: "Comprar Dólar no 'mercado paralelo'. Dizem que é mais seguro.", nextScene: 'hiper_dolar' }
+        ]
+      },
+      'hiper_comida': {
+        action: (s) => { s.money = 10; s.estoque = 1; },
+        text: "Você gasta tudo em comida. Pelo menos sua família não passará fome esta semana. Você está em pânico, vivendo dia após dia.",
+        choices: [
+          { text: "Esperar pelas eleições...", nextScene: 'collor_anuncio' }
+        ]
+      },
+      'hiper_dolar': {
+        action: (s) => { s.money = 250; s.estoque = 0; },
+        text: "Você compra dólares de um doleiro numa esquina. É arriscado, mas é a única forma de proteger algum valor. Você está em pânico.",
+        choices: [
+          { text: "Esperar pelas eleições...", nextScene: 'collor_anuncio' }
+        ]
+      },
+      'collor_anuncio': {
+        action: (s) => {
+          s.date = { month: 3, year: 1990 };
+          s.stress = 2;
+          if (s.money < 100) s.money = 60000;
+          else s.money += 59750;
+        },
+        text: (s) => `Março de 1990. Fernando Collor de Mello venceu a eleição direta. Ele é o novo presidente, o 'Caçador de Marajás'! Ele promete acabar com a inflação com um 'golpe só'.
+
+Você conseguiu juntar algum dinheiro, e agora tem NCz$ ${s.money.toFixed(0)} no banco. A esperança volta, mas há boatos de que uma 'bomba' vem aí.`,
+        choices: [
+          { text: "Deixar o dinheiro no banco. Confio no presidente.", nextScene: 'collor_confisco' },
+          { text: "Sacar tudo! Melhor guardar debaixo do colchão.", nextScene: 'collor_colchao' }
+        ]
+      },
+      'collor_colchao': {
+        action: (s) => {
+          let sacado = s.money * 0.4;
+          let no_banco = s.money * 0.6;
+          s.money = sacado;
+          if (no_banco > 50000) {
+            s.confiscado = no_banco - 50000;
+          } else {
+            s.confiscado = 0;
+          }
+        },
+        text: "Você tenta sacar tudo, mas o gerente do banco limita seu saque. Você consegue tirar uma parte e esconde em casa. O resto fica na conta.",
+        choices: [
+          { text: "Ver o pronunciamento da Ministra Zélia...", nextScene: 'collor_confisco' }
+        ]
+      },
+      'collor_confisco': {
+        action: (s) => {
+          s.date.month = 16;
+          s.stress = 3;
+          if (s.confiscado === 0 && s.money > 50000) {
+            s.confiscado = s.money - 50000;
+            s.money = 50000;
+          }
+        },
+        text: `16 de Março de 1990. A Ministra Zélia Cardoso de Mello anuncia o **Plano Collor**.
+
+É o CONFISCO. Todo dinheiro da poupança e contas acima de NCz$ 50.000 (Cruzados Novos) será bloqueado pelo governo por 18 meses. A moeda também muda para 'Cruzeiro' (de novo!).
+
+Você corre para o banco. Você só pode sacar NCz$ 50.000.`,
+        choices: [
+          { text: "Ver o que sobrou da minha vida...", nextScene: 'fim' }
+        ]
+      },
+      'fim': {
+        text: (s) => {
+          let f_stress = stressLevels[s.stress];
+          let f_money = s.money.toFixed(0);
+          let f_confiscado = s.confiscado.toFixed(0);
+          let f_real = (s.money * 1.36).toFixed(2);
+          return `Você chega ao fim da linha. Você sobreviveu.
+
+Seu saldo final (em casa + banco) é de **NCz$ ${f_money}** (Poder de compra: ~R$ ${f_real}).
+
+O governo confiscou **NCz$ ${f_confiscado}** do seu dinheiro.
+
+Seu estresse está: **${f_stress}**.
+
+O Plano Collor também falharia. A inflação voltaria e ele sofreria o Impeachment em 1992. A estabilidade só viria com o Plano Real, em 1994.`;
+        },
+        choices: [
+          { text: "Jogar Novamente", nextScene: 'inicio', action: () => { location.reload(); } }
+        ]
+      }
+    };
+
+    // --- Referências DOM ---
+    const storyTextEl = document.getElementById('story-text');
+    const choicesContainerEl = document.getElementById('choices-container');
+    const dateDisplayEl = document.getElementById('date-display');
+    const moneyDisplayEl = document.getElementById('money-display');
+    const realDisplayEl = document.getElementById('real-display');
+    const stressDisplayEl = document.getElementById('stress-display');
+    const statusPanelEl = document.getElementById('status-panel');
+
+    // Atualiza o painel de status
+    function updateStatus() {
+      dateDisplayEl.textContent = `${String(state.date.month).padStart(2, '0')}/${state.date.year}`;
+
+      let moneyPrefix = "Cr$";
+      let moneyValue = state.money;
+      let realValue = (state.money / state.baseSalary) * state.realBase;
+
+      if (state.date.year >= 1990) {
+        moneyPrefix = "NCz$";
+        statusPanelEl.classList.add('collor');
+        realValue = state.money * 1.36;
+      } else if (state.date.year >= 1989) {
+        moneyPrefix = "NCz$";
+        realValue = (state.money / 500) * 6150;
+      } else if (state.date.year >= 1986) {
+        moneyPrefix = "Cz$";
+        realValue = (state.money / (state.baseSalary / 1000)) * state.realBase;
+      } else {
+        statusPanelEl.classList.remove('collor');
+      }
+
+      moneyDisplayEl.textContent = `${moneyPrefix} ${Math.floor(moneyValue)}`;
+      realDisplayEl.textContent = `(Poder de compra: ~R$ ${realValue.toFixed(2)})`;
+
+      if(state.stress > stressLevels.length - 1) state.stress = stressLevels.length - 1;
+      if(state.stress < 0) state.stress = 0;
+      stressDisplayEl.textContent = stressLevels[state.stress];
+    }
+
+    // Mostra a cena atual
+    function showScene(sceneKey) {
+      const scene = scenes[sceneKey];
+      choicesContainerEl.innerHTML = '';
+      const text = typeof scene.text === 'function' ? scene.text(state) : scene.text;
+      storyTextEl.textContent = text;
+      if (scene.action) scene.action(state);
+      scene.choices.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = "choice-button";
+        btn.textContent = c.text;
+        btn.onclick = () => selectChoice(c);
+        choicesContainerEl.appendChild(btn);
+      });
+      updateStatus();
+      // Animação fade in
+      const sceneContent = document.getElementById('scene-content');
+      sceneContent.classList.remove('scene');
+      void sceneContent.offsetWidth; // trigger reflow
+      sceneContent.classList.add('scene');
+    }
+
+    // Processa a escolha do jogador
+    function selectChoice(choice) {
+      if (choice.action) choice.action(state);
+      showScene(choice.nextScene);
+    }
+
+    // Inicia o jogo ao clicar no botão start
+    document.getElementById('start-button').addEventListener('click', () => {
+      document.getElementById('game-cover').style.display = 'none';
+      document.getElementById('game-container').style.display = 'block';
+      showScene('inicio');
+    });
+  </script>
+</body>
+</html>
